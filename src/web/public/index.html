@@ -16,6 +16,20 @@
       <section id="board" aria-label="Whiteboard"></section>
       <div id="desks"></div>
       <p id="resting"></p>
+      <button id="sound" type="button"></button>
+      <aside id="detail" aria-label="Session details" hidden>
+        <div id="detail-body"></div>
+        <button id="detail-close" type="button">Close</button>
+      </aside>
+      <section id="alert" role="alert" hidden>
+        <canvas id="alert-clawd" width="64" height="48"></canvas>
+        <div id="alert-words">
+          <p id="alert-waited"></p>
+          <div id="alert-body"></div>
+          <p>Answer in the terminal. Tap to go back to the room.</p>
+          <p id="alert-others"></p>
+        </div>
+      </section>
     </main>
     <script type="module" src="/main.js"></script>
   </body>

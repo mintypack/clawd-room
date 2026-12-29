@@ -46,7 +46,7 @@ function makeMeter(label: string, limit: Limit, windowMs: number, now: number): 
   const usage = usageOf(label, limit, windowMs, now);
   const fill = make("div", "fill");
   fill.style.width = `${usage.percent}%`;
-  const words = make("p", "", make("span", "", usage.used), make("span", "", usage.outlook));
+  const words = make("p", "", make("span", "", usage.used), make("span", "outlook", usage.outlook));
   return make("div", `meter ${usage.level}`, words, make("div", "track", fill));
 }
 

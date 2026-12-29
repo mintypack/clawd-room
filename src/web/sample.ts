@@ -113,6 +113,23 @@ export function sampleState(name: string, now: number): RoomState | null {
       return room(3, wait({}));
     case "alarm":
       return room(3, wait({ since: now - 6 * minute }));
+    case "permission":
+      return room(
+        3,
+        wait({
+          kind: "permission",
+          title: "Run a command?",
+          detail: "rm -r dist && npm run build",
+          options: [],
+        }),
+      );
+    case "longQuestion":
+      return room(3, wait({ title: "Should this be split into two parts? ".repeat(55) }));
+    case "htmlQuestion":
+      return room(
+        3,
+        wait({ title: "<img src=x onerror=alert(1)> Keep this?", detail: "<b>bold</b>" }),
+      );
     case "asking":
       return room(3, {
         status: "asking",
