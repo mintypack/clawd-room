@@ -2,11 +2,12 @@ export type Activity = "run" | "read" | "edit" | "web";
 export type Status = "working" | "waiting" | "asking" | "finished" | "failed" | "idle";
 export interface Wait {
   id: string; // unique per prompt, used for dismissing and for one chime each
-  kind: "question" | "permission" | "plan" | "form";
+  kind: "question" | "permission" | "plan" | "form" | "unknown";
   title: string; // the question, or "Run a command?"
   detail: string; // the command or file, "" when there is none
   options: { label: string; description: string }[];
   since: number; // epoch ms, server clock
+  agentId: string | null; // set when a subagent is asking
   toolUseId: string | null;
   toolKey: string | null; // tool name plus JSON of its input
 }
@@ -46,6 +47,6 @@ export interface OpenSession {
   id: string;
   name: string;
   folder: string;
-  busy: boolean;
+  status: "busy" | "idle" | "waiting";
   statusAt: number;
 }
