@@ -263,6 +263,9 @@ const handlers: Record<string, Handler> = {
   }),
 };
 
+// Every hook event the room listens to.
+export const hookEvents = [...Object.keys(handlers), "SessionEnd"];
+
 function reduceHook(state: RoomState, payload: unknown, at: number): RoomState {
   if (!isRecord(payload)) return state;
   const id = text(payload.session_id);
