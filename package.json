@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "tsc --noEmit && biome check . && bun test --pass-with-no-tests",
+    "check": "tsc --noEmit && biome check . && bun test tests/",
+    "check:slow": "bun test tests-slow/",
     "build": "bun scripts/build.ts",
     "start": "bun src/server/main.ts"
   },
