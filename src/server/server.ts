@@ -1,6 +1,6 @@
 import { join, sep } from "node:path";
-import type { RoomState, StreamMessage } from "../shared/types.ts";
-import { emptyState, type Input, reduce } from "./reduce.ts";
+import type { StreamMessage } from "../shared/types.ts";
+import { emptyState, type Input, reduce, type ServerState } from "./reduce.ts";
 
 interface Options {
   webPort: number;
@@ -39,7 +39,7 @@ async function serveFile(webRoot: string, pathname: string): Promise<Response> {
 
 // Starts the page server and the event intake. Both listen on this computer only.
 export function startServers({ webPort, intakePort, webRoot, heartbeatMs }: Options) {
-  let state: RoomState = emptyState;
+  let state: ServerState = emptyState;
   const clients = new Set<ReadableStreamDefaultController<Uint8Array>>();
 
   const stateEvent = () => {

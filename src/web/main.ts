@@ -26,7 +26,7 @@ const clock = new Clock();
 const room = new Room(context, isStill);
 const overlay = new Overlay(tapDesk);
 const chimes = new Chimes();
-const sound = new Sound();
+const sound = new Sound(updateSoundButton);
 const alertContext = byId<HTMLCanvasElement>("alert-clawd").getContext("2d");
 const sample = sampleState(new URLSearchParams(location.search).get("sample") ?? "", Date.now());
 const connection = new Connection(receive);
@@ -135,6 +135,7 @@ updateSoundButton();
 offerInstall();
 addEventListener("resize", () => hasState && update());
 setInterval(() => {
+  if (!sample) connection.reopenIfSilent();
   hasState ||= !connection.isLive;
   if (hasState) update();
 }, 1000);
@@ -144,6 +145,7 @@ document.addEventListener("visibilitychange", () => {
   if (!sample) connection.open();
   if (hasState) update();
   keepScreenOn();
+  sound.unlock();
 });
 keepScreenOn();
 navigator.serviceWorker?.register("/sw.js");

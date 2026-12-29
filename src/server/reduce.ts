@@ -8,21 +8,33 @@ export type Input =
   | { kind: "status"; at: number; payload: unknown }
   | { kind: "files"; at: number; open: OpenSession[] };
 
+// The room, plus whether the session files have been read, which makes them the list to trust.
+export interface ServerState extends RoomState {
+  filesRead: boolean;
+}
+
 type Payload = Record<string, unknown>;
 type Handler = (session: Session, payload: Payload, at: number) => Session;
 
 const maxActions = 8;
 const maxMessage = 2000;
 const maxDetail = 4000;
-// How long a hook-only session may be missing from the session files.
-const newSessionGrace = 3000;
+const maxOption = 500;
+// How long a session may be missing from the session files before it is removed.
+// A file cannot be read while Claude Code is writing it.
+const missingAfter = 2000;
 // How long the session file must show an answer before a wait is cleared.
 // The status is briefly "busy" between two prompts that follow each other.
 const answeredAfter = 500;
 // How long the session file must show a wait before one is added without an event.
 const unreportedAfter = 1500;
 
-export const emptyState: RoomState = { sessions: [], fiveHour: null, sevenDay: null };
+export const emptyState: ServerState = {
+  sessions: [],
+  fiveHour: null,
+  sevenDay: null,
+  filesRead: false,
+};
 
 function newSession(id: string, folder: string, at: number): Session {
   return {
@@ -31,11 +43,12 @@ function newSession(id: string, folder: string, at: number): Session {
     folder,
     status: "idle",
     statusSince: at,
-    firstSeen: at,
+    missingSince: null,
     lastActive: at,
     activity: "run",
     line: "Ready",
     waits: [],
+    waitsClearedAt: null,
     turnEnded: true,
     asking: null,
     subagents: [],
@@ -89,7 +102,7 @@ function clearWaits(session: Session, isDone: (wait: Wait) => boolean, at: numbe
 }
 
 const toolKey = (payload: Payload) =>
-  `${text(payload.tool_name)} ${JSON.stringify(payload.tool_input ?? null)}`;
+  `${text(payload.tool_name)} ${Bun.hash(JSON.stringify(payload.tool_input ?? null))}`;
 
 function addQuestions(session: Session, payload: Payload, at: number): Session {
   const input = isRecord(payload.tool_input) ? payload.tool_input : {};
@@ -106,10 +119,10 @@ function addQuestions(session: Session, payload: Payload, at: number): Session {
       current,
       {
         ...shared,
-        title: text(question.question) || "Claude has a question",
+        title: text(question.question).slice(0, maxDetail) || "Claude has a question",
         options: options.map((option) => ({
-          label: text(option.label),
-          description: text(option.description),
+          label: text(option.label).slice(0, maxOption),
+          description: text(option.description).slice(0, maxOption),
         })),
       },
       at,
@@ -202,14 +215,17 @@ const handlers: Record<string, Handler> = {
   Elicitation: (session, payload, at) =>
     addWait(
       session,
-      { kind: "form", title: text(payload.message) || "Claude needs some details" },
+      {
+        kind: "form",
+        title: text(payload.message).slice(0, maxDetail) || "Claude needs some details",
+      },
       at,
     ),
   ElicitationResult: (session, _payload, at) =>
     clearWaits(session, (wait) => wait.kind === "form", at),
   Stop: (session, payload, at) => {
     const message = text(payload.last_assistant_message);
-    const asking = findQuestion(message) ?? session.asking;
+    const asking = findQuestion(message)?.slice(0, maxDetail) ?? session.asking;
     const next = { ...session, asking, lastMessage: message.slice(0, maxMessage) };
     return endTurn(
       next,
@@ -266,7 +282,7 @@ const handlers: Record<string, Handler> = {
 // Every hook event the room listens to.
 export const hookEvents = [...Object.keys(handlers), "SessionEnd"];
 
-function reduceHook(state: RoomState, payload: unknown, at: number): RoomState {
+function reduceHook(state: ServerState, payload: unknown, at: number): ServerState {
   if (!isRecord(payload)) return state;
   const id = text(payload.session_id);
   const event = text(payload.hook_event_name);
@@ -278,10 +294,14 @@ function reduceHook(state: RoomState, payload: unknown, at: number): RoomState {
   const handler = Object.hasOwn(handlers, event) ? handlers[event] : undefined;
   if (!handler) return state;
   const known = state.sessions.find((session) => session.id === id);
+  // Background runs, such as claude -p, send events but are not open sessions.
+  if (!known && state.filesRead) return state;
   const before = known ?? newSession(id, text(payload.cwd), at);
   const after = handler(before, payload, at);
   if (after === before) return state;
-  const active = { ...after, lastActive: at };
+  const hasCleared = before.waits.length > 0 && after.waits.length === 0;
+  const waitsClearedAt = hasCleared ? at : after.waitsClearedAt;
+  const active = { ...after, waitsClearedAt, lastActive: at };
   return {
     ...state,
     sessions: known
@@ -305,7 +325,7 @@ function newerLimit(current: Limit | null, next: Limit | null): Limit | null {
   return isSame ? current : next;
 }
 
-function reduceStatus(state: RoomState, payload: unknown): RoomState {
+function reduceStatus(state: ServerState, payload: unknown): ServerState {
   if (!isRecord(payload)) return state;
   const limits = isRecord(payload.rate_limits) ? payload.rate_limits : {};
   const context = isRecord(payload.context_window) ? payload.context_window : {};
@@ -321,7 +341,7 @@ function reduceStatus(state: RoomState, payload: unknown): RoomState {
         session === target ? { ...session, contextPercent } : session,
       )
     : state.sessions;
-  return { sessions, fiveHour, sevenDay };
+  return { ...state, sessions, fiveHour, sevenDay };
 }
 
 // Brings one session in line with what its file says.
@@ -329,7 +349,9 @@ function matchFile(session: Session, file: OpenSession, at: number): Session {
   const age = at - file.statusAt;
   let next = session.name === file.name ? session : { ...session, name: file.name };
   if (file.status === "waiting") {
-    if (next.waits.length > 0 || age < unreportedAfter) return next;
+    // The file can still say "waiting" just after an event reported the answer.
+    const quietFor = at - Math.max(file.statusAt, next.waitsClearedAt ?? 0);
+    if (next.waits.length > 0 || quietFor < unreportedAfter) return next;
     const title = "Claude is waiting for you";
     return addWait(next, { kind: "unknown", title, since: file.statusAt }, file.statusAt);
   }
@@ -341,13 +363,18 @@ function matchFile(session: Session, file: OpenSession, at: number): Session {
   return withStatus({ ...next, line: "Ready", turnEnded: true, subagents: [] }, "idle", at);
 }
 
-function reduceFiles(state: RoomState, open: OpenSession[], at: number): RoomState {
+function reduceFiles(state: ServerState, open: OpenSession[], at: number): ServerState {
   const filesById = new Map(open.map((file) => [file.id, file]));
   const kept = state.sessions
-    .filter((session) => filesById.has(session.id) || at - session.firstSeen < newSessionGrace)
+    .filter(
+      ({ id, missingSince }) =>
+        filesById.has(id) || missingSince === null || at - missingSince < missingAfter,
+    )
     .map((session) => {
       const file = filesById.get(session.id);
-      return file ? matchFile(session, file, at) : session;
+      if (!file) return session.missingSince === null ? { ...session, missingSince: at } : session;
+      const found = session.missingSince === null ? session : { ...session, missingSince: null };
+      return matchFile(found, file, at);
     });
   const knownIds = new Set(state.sessions.map((session) => session.id));
   const added = open
@@ -357,18 +384,19 @@ function reduceFiles(state: RoomState, open: OpenSession[], at: number): RoomSta
       const isBusy = file.status === "busy";
       const line = isBusy ? "Working" : "Ready";
       const status: Status = isBusy ? "working" : "idle";
-      const opened = { ...session, name: file.name, firstSeen: at, turnEnded: !isBusy };
+      const opened = { ...session, name: file.name, turnEnded: !isBusy };
       return matchFile({ ...opened, line, status }, file, at);
     });
   const isSame =
+    state.filesRead &&
     added.length === 0 &&
     kept.length === state.sessions.length &&
     kept.every((session, index) => session === state.sessions[index]);
-  return isSame ? state : { ...state, sessions: [...kept, ...added] };
+  return isSame ? state : { ...state, filesRead: true, sessions: [...kept, ...added] };
 }
 
 // Returns the next state, or the same object when nothing changed.
-export function reduce(state: RoomState, input: Input): RoomState {
+export function reduce(state: ServerState, input: Input): ServerState {
   switch (input.kind) {
     case "hook":
       return reduceHook(state, input.payload, input.at);

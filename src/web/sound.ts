@@ -22,6 +22,11 @@ export class Sound {
   readonly #context = new AudioContext();
   #isMuted = localStorage.getItem(storageKey) === "yes";
 
+  // Reports when the browser allows or stops sound, such as after a long sleep.
+  constructor(onChange: () => void) {
+    this.#context.addEventListener("statechange", onChange);
+  }
+
   get isMuted(): boolean {
     return this.#isMuted;
   }

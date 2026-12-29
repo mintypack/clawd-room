@@ -3,6 +3,7 @@ import type { StreamMessage } from "../shared/types.ts";
 const silentFor = 45_000;
 const failingFor = 5000;
 const retryMs = 3000;
+const reopenEvery = 15_000;
 
 // The server sends a heartbeat every 20 seconds, so a longer silence means the link is dead.
 export function connectionStatus(
@@ -14,12 +15,18 @@ export function connectionStatus(
   return isFailing || now - lastHeardAt >= silentFor ? "lost" : "live";
 }
 
+// Some dead links never report an error, so silence alone is a reason to connect again.
+export function shouldReopen(lastHeardAt: number, openedAt: number, now: number): boolean {
+  return now - lastHeardAt >= silentFor && now - openedAt >= reopenEvery;
+}
+
 // Keeps a live link to the server. Times use this device's own clock.
 export class Connection {
   readonly #onMessage: (message: StreamMessage) => void;
   #source: EventSource | null = null;
   #retry: ReturnType<typeof setTimeout> | undefined;
   #lastHeardAt = Date.now();
+  #openedAt = Date.now();
   #failedAt: number | null = null;
 
   constructor(onMessage: (message: StreamMessage) => void) {
@@ -34,7 +41,12 @@ export class Connection {
     return connectionStatus(this.#lastHeardAt, this.#failedAt, Date.now()) === "live";
   }
 
+  reopenIfSilent(): void {
+    if (shouldReopen(this.#lastHeardAt, this.#openedAt, Date.now())) this.open();
+  }
+
   open(): void {
+    this.#openedAt = Date.now();
     clearTimeout(this.#retry);
     this.#source?.close();
     const source = new EventSource("/events");

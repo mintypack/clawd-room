@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { emptyState, type Input, reduce } from "../src/server/reduce.ts";
+import { emptyState, type Input, reduce, type ServerState } from "../src/server/reduce.ts";
 import type { OpenSession, RoomState, Session } from "../src/shared/types.ts";
 import recorded from "./fixtures/recorded.json";
 
@@ -9,7 +9,7 @@ function hook(event: string, fields: object = {}, at = start): Input {
   const payload = { session_id: "s1", cwd: "/home/user/shop", hook_event_name: event, ...fields };
   return { kind: "hook", at, payload };
 }
-const run = (...inputs: Input[]): RoomState => inputs.reduce(reduce, emptyState);
+const run = (...inputs: Input[]): ServerState => inputs.reduce(reduce, emptyState);
 const only = (state: RoomState): Session => {
   const [session] = state.sessions;
   if (!session || state.sessions.length !== 1) throw new Error("expected exactly one session");
@@ -143,6 +143,13 @@ describe("waiting", () => {
     expect(only(run(edit)).waits).toMatchObject([{ title: "Use Edit?", detail: "/a/login.ts" }]);
   });
 
+  test("a permission does not carry the file that would be written", () => {
+    const input = { file_path: "/a.ts", content: "secret ".repeat(1000) };
+    const state = run(hook("PermissionRequest", { tool_name: "Write", tool_input: input }));
+    expect(only(state).waits).toMatchObject([{ detail: "/a.ts" }]);
+    expect(JSON.stringify(state)).not.toContain("secret");
+  });
+
   test("answering one of two permissions leaves the other", () => {
     const two = run(permission("a"), permission("b"));
     const one = reduce(two, postBash("a", "t1"));
@@ -204,6 +211,15 @@ describe("end of a turn", () => {
     });
   });
 
+  test("limits a very long question", () => {
+    const long = `${"word ".repeat(100_000)}?`;
+    const state = run(prompt, hook("Stop", { last_assistant_message: long }));
+    expect(only(state).asking?.length ?? 0).toBeLessThanOrEqual(4000);
+    const questions = [{ question: long, options: [{ label: long, description: long }] }];
+    const fields = { tool_name: "AskUserQuestion", tool_input: { questions } };
+    expect(JSON.stringify(run(hook("PreToolUse", fields))).length).toBeLessThan(20_000);
+  });
+
   test("limits a very long message", () => {
     const long = hook("Stop", { last_assistant_message: "x".repeat(5000) });
     expect(only(run(long)).lastMessage).toHaveLength(2000);
@@ -257,10 +273,10 @@ describe("session files", () => {
     expect(only(state).name).toBe("login fix");
   });
 
-  test("remove a closed session, but give a new one time to appear", () => {
-    const state = run(prompt);
+  test("remove a session that stays closed for 2 seconds", () => {
+    const state = run(files(start, open()), files(start + 500));
     expect(reduce(state, files(start + 2000)).sessions).toHaveLength(1);
-    expect(reduce(state, files(start + 3500)).sessions).toHaveLength(0);
+    expect(reduce(state, files(start + 2500)).sessions).toHaveLength(0);
   });
 
   test("clear a permission as soon as it is approved", () => {
@@ -288,6 +304,30 @@ describe("session files", () => {
       waits: [{ kind: "unknown", title: "Claude is waiting for you", since: start }],
     });
     expect(reduce(state, files(start + 2100, waiting))).toBe(state);
+  });
+
+  test("that lag behind an answer do not raise the wait again", () => {
+    const waiting = open({ status: "waiting", statusAt: start });
+    const answer = hook("PostToolUse", { tool_use_id: "q1" }, start + 9000);
+    const answered = [files(start, open()), ask, files(start + 5000, waiting), answer];
+    expect(only(run(...answered, files(start + 9030, waiting))).waits).toEqual([]);
+    expect(only(run(...answered, files(start + 10_600, waiting))).waits).toHaveLength(1);
+  });
+
+  test("keep out sessions that nobody has open", () => {
+    const background = { session_id: "background" };
+    const listed = files(start, open());
+    const state = run(listed, hook("UserPromptSubmit", background), hook("Stop", background));
+    expect(only(state).id).toBe("s1");
+  });
+
+  test("may miss a session for a moment without losing it", () => {
+    const known = [files(start, open()), prompt, permission("ls", {}, start + 100)];
+    const missed = [files(start + 500), files(start + 1000, open())];
+    expect(only(run(...known, ...missed)).waits).toMatchObject([{ detail: "ls" }]);
+    const again = files(start + 5000);
+    expect(run(...known, ...missed, again).sessions).toHaveLength(1);
+    expect(run(...known, ...missed, again, files(start + 7000)).sessions).toEqual([]);
   });
 
   test("correct a session that stopped without an event", () => {

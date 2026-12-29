@@ -9,7 +9,7 @@ export interface Wait {
   since: number; // epoch ms, server clock
   agentId: string | null; // set when a subagent is asking
   toolUseId: string | null;
-  toolKey: string | null; // tool name plus JSON of its input
+  toolKey: string | null; // tool name plus a hash of its input
 }
 export interface Session {
   id: string;
@@ -17,11 +17,12 @@ export interface Session {
   folder: string;
   status: Status;
   statusSince: number;
-  firstSeen: number;
+  missingSince: number | null; // when its session file was last found missing
   lastActive: number;
   activity: Activity;
   line: string;
   waits: Wait[];
+  waitsClearedAt: number | null; // when an event last ended every open wait
   turnEnded: boolean; // the main turn is over, though subagents may still run
   asking: string | null;
   subagents: { id: string; type: string }[];

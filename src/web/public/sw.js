@@ -15,15 +15,17 @@ self.addEventListener("install", (event) => {
 });
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
-// Uses the saved page files only when the server cannot be reached.
+// Uses the saved page files when the server cannot be reached.
+// Tailscale answers with a 5xx error itself when the server behind it is off.
 async function fromNetworkFirst(request) {
   const cache = await caches.open(cacheName);
+  const findSaved = () => cache.match(request, { ignoreSearch: true });
   try {
     const response = await fetch(request);
     if (response.ok) await cache.put(request, response.clone());
-    return response;
+    return response.status < 500 ? response : ((await findSaved()) ?? response);
   } catch (error) {
-    const saved = await cache.match(request, { ignoreSearch: true });
+    const saved = await findSaved();
     if (saved) return saved;
     throw error;
   }
