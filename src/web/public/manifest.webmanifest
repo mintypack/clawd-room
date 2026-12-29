@@ -1,0 +1,21 @@
+{
+  "name": "Clawd Room",
+  "short_name": "Clawd Room",
+  "description": "Shows what your Claude Code sessions are doing",
+  "start_url": "/",
+  "id": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#22374d",
+  "theme_color": "#22374d",
+  "icons": [
+    { "src": "/icons/clawd-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/clawd-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icons/clawd-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

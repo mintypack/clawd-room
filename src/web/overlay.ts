@@ -124,6 +124,7 @@ export class Overlay {
     const sofa = sofaBox(view);
     const { width, height, scale } = view.screen;
     const count = view.sofaCount;
+    element.hidden = !view.isConnected;
     if (view.desks.length === 0) {
       element.textContent = count > 0 ? `${count} resting` : "Nothing running";
     } else {

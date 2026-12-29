@@ -1,0 +1,37 @@
+const cacheName = "clawd-room";
+const pageFiles = [
+  "/",
+  "/main.js",
+  "/style.css",
+  "/fonts/fonts.css",
+  "/fonts/pixelify-sans-500-700-latin.woff2",
+  "/fonts/atkinson-hyperlegible-400-latin.woff2",
+  "/fonts/atkinson-hyperlegible-700-latin.woff2",
+];
+
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(pageFiles)));
+});
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
+// Uses the saved page files only when the server cannot be reached.
+async function fromNetworkFirst(request) {
+  const cache = await caches.open(cacheName);
+  try {
+    const response = await fetch(request);
+    if (response.ok) await cache.put(request, response.clone());
+    return response;
+  } catch (error) {
+    const saved = await cache.match(request, { ignoreSearch: true });
+    if (saved) return saved;
+    throw error;
+  }
+}
+
+self.addEventListener("fetch", (event) => {
+  const { method, url } = event.request;
+  const { origin, pathname } = new URL(url);
+  if (method !== "GET" || origin !== self.location.origin || pathname === "/events") return;
+  event.respondWith(fromNetworkFirst(event.request));
+});

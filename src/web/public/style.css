@@ -402,3 +402,17 @@ ul {
 .portrait #alert-words {
   max-height: 100%;
 }
+
+#notice {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  width: max-content;
+  max-width: 90%;
+  transform: translate(-50%, -50%);
+  padding: 0.9rem 1.4rem;
+  background: var(--ink);
+  font-size: 1.4rem;
+  text-align: center;
+}

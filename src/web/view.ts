@@ -19,6 +19,7 @@ export interface View {
   board: Session | null;
   state: RoomState;
   now: number;
+  isConnected: boolean;
   isDimmed: boolean;
 }
 
@@ -46,6 +47,7 @@ export function makeView(
     board: chooseBoard(seated, tapped),
     state,
     now,
+    isConnected,
     isDimmed: desks.length === 0 || !isConnected,
   };
 }
