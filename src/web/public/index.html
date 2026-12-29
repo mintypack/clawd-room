@@ -2,10 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#22374d" />
     <title>Clawd Room</title>
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
+    <main id="room">
+      <canvas id="scene"></canvas>
+      <section id="usage" aria-label="Plan usage"></section>
+      <p id="clock" class="pixel"></p>
+      <section id="board" aria-label="Whiteboard"></section>
+      <div id="desks"></div>
+      <p id="resting"></p>
+    </main>
     <script type="module" src="/main.js"></script>
   </body>
 </html>

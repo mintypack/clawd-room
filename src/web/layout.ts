@@ -54,7 +54,7 @@ export function layout(count: number, screen: Screen): Spot[] {
       y: Math.round(screen.height * height),
       unit,
     }));
-  if (count > 4) return [...row(3, 0.79, 3), ...row(count - 3, 0.51, 2)];
+  if (count > 4) return [...row(3, 0.82, 3), ...row(count - 3, 0.47, 2)];
   return row(count, 0.7, count === 1 ? 5 : count === 2 ? 4 : 3);
 }
 

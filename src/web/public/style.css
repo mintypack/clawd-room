@@ -1,0 +1,257 @@
+:root {
+  --deep: #22374d;
+  --ink: #1d2a38;
+  --paper: #f6efe2;
+  --alert: #ffd24a;
+  --good: #8fd6b4;
+  --bad: #ff9a8a;
+  --scale: 3;
+  font-size: max(14px, calc(var(--scale) * 6px));
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: hidden must win over any display rule */
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--deep);
+  color: var(--paper);
+  font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
+  line-height: 1.3;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--alert);
+  outline-offset: 2px;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+.pixel {
+  font-family: "Pixelify Sans", system-ui, sans-serif;
+  font-weight: 700;
+}
+
+#room {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+#scene {
+  position: absolute;
+  left: 0;
+  top: 0;
+  image-rendering: pixelated;
+}
+
+#usage {
+  position: absolute;
+  top: 0.9rem;
+  left: 1.3rem;
+  right: 1.3rem;
+  display: flex;
+  gap: 0.6rem 1.6rem;
+}
+
+.portrait #usage {
+  flex-direction: column;
+}
+
+.meter {
+  flex: 1;
+}
+
+.meter p {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.3rem;
+  white-space: nowrap;
+}
+
+.meter span + span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.track {
+  height: 0.75rem;
+  padding: 0.16rem;
+  background: var(--ink);
+}
+
+.fill {
+  height: 100%;
+  background: var(--good);
+}
+
+.low .fill {
+  background: var(--alert);
+}
+
+.out .fill {
+  background: var(--bad);
+}
+
+#clock {
+  position: absolute;
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+#board {
+  position: absolute;
+  overflow: hidden;
+  padding: 0.5rem 0.9rem;
+  color: var(--ink);
+}
+
+#board h2 {
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+
+.items li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#board h2,
+.item {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.box {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--ink);
+}
+
+.done .box {
+  background: #3c8f6c;
+}
+
+.now .box {
+  background: var(--alert);
+}
+
+.now {
+  font-weight: 700;
+}
+
+.desk {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: center;
+}
+
+.desk b,
+.desk span {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desk b {
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+
+.small b {
+  font-size: 1.15rem;
+}
+
+.small span,
+.bubble.small {
+  font-size: max(14px, 0.83rem);
+}
+
+.desk.needs,
+.desk.asks {
+  color: var(--alert);
+}
+
+.desk.failed {
+  color: var(--bad);
+}
+
+.bubble {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  width: max-content;
+  padding: 0.25rem 0.6rem;
+  background: var(--paper);
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.bubble span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: -0.25rem;
+  background: inherit;
+}
+
+.bubble.needs,
+.bubble.asks {
+  background: var(--alert);
+  font-weight: 700;
+}
+
+.bubble.asks span {
+  -webkit-line-clamp: 3;
+}
+
+.bubble.walking {
+  visibility: hidden;
+}
+
+#resting {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
