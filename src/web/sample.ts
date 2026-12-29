@@ -109,6 +109,17 @@ export function sampleState(name: string, now: number): RoomState | null {
       return room(6, { subagents: agents(2) });
     case "eight":
       return room(8);
+    case "longNames": {
+      const long = room(6);
+      const names = ["Payment gateway retries and webhooks", "Checkout page accessibility work"];
+      const renamed = long.sessions.map((item, i) => ({ ...item, name: names[i % 2] ?? "" }));
+      return { ...long, sessions: renamed };
+    }
+    case "longThree": {
+      const long = room(3);
+      const name = "Payment gateway retries and webhooks";
+      return { ...long, sessions: long.sessions.map((item) => ({ ...item, name })) };
+    }
     case "waiting":
       return room(3, wait({}));
     case "alarm":

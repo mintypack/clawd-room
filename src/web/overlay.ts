@@ -169,14 +169,15 @@ export class Overlay {
     const inRow = desks.filter((desk) => desk.spot.y === spot.y).length;
     const width = Math.min(area / inRow, 150) - 3;
     const top = spot.y - 10 * spot.unit;
-    const plate = 2.8 * Math.max(14 / scale, 6);
+    const isLong = session.name.length > 14;
+    const plate = (isLong ? 3.4 : 2.8) * Math.max(14 / scale, 6);
     const bottom = spot.y + 9 * (spot.unit / 3) + (spot.unit > 2 ? 14 : 3) + plate;
     const size = spot.unit < 3 ? "small" : "";
     const state = stateClasses[session.status] ?? "";
 
     name.textContent = session.name;
     facts.textContent = factsOf(session, now);
-    button.className = `desk ${size} ${state}`;
+    button.className = `desk ${size} ${state} ${isLong ? "long" : ""}`;
     place(button, { x: spot.x - width / 2, y: top, width, height: bottom - top }, scale);
 
     words.textContent = bubbleOf(session);

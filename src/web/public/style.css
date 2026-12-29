@@ -193,6 +193,20 @@ ul {
   font-size: 1.15rem;
 }
 
+.desk.long b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 1.15rem;
+  line-height: 1.05;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.desk.long.small b {
+  font-size: max(14px, 0.9rem);
+}
+
 .small span,
 .bubble.small {
   font-size: max(14px, 0.83rem);
@@ -256,11 +270,22 @@ ul {
   white-space: nowrap;
 }
 
-#sound {
+#corner {
   position: absolute;
   z-index: 2;
   right: 0.9rem;
   bottom: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.portrait #corner {
+  top: calc(var(--scale) * 47px);
+  bottom: auto;
+}
+
+#corner button {
   min-height: 2.6rem;
   padding: 0 0.9rem;
   background: var(--ink);
@@ -415,4 +440,11 @@ ul {
   background: var(--ink);
   font-size: 1.4rem;
   text-align: center;
+}
+
+/* A phone has room for one button beside the clock. */
+@media (max-width: 500px) {
+  .portrait #install:not([hidden]) + #sound {
+    display: none;
+  }
 }

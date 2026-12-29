@@ -5,6 +5,7 @@ import { Connection } from "./connection.ts";
 import { updateDetail } from "./detail.ts";
 import { byId } from "./dom.ts";
 import { Clock } from "./forecast.ts";
+import { offerInstall } from "./install.ts";
 import { fitScreen } from "./layout.ts";
 import { Overlay } from "./overlay.ts";
 import { Room } from "./room.ts";
@@ -131,6 +132,7 @@ addEventListener("click", async (event) => {
   updateSoundButton();
 });
 updateSoundButton();
+offerInstall();
 addEventListener("resize", () => hasState && update());
 setInterval(() => {
   hasState ||= !connection.isLive;
