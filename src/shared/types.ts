@@ -22,6 +22,7 @@ export interface Session {
   activity: Activity;
   line: string;
   waits: Wait[];
+  turnEnded: boolean; // the main turn is over, though subagents may still run
   asking: string | null;
   subagents: { id: string; type: string }[];
   tasks: { id: string; subject: string; done: boolean }[];
@@ -32,8 +33,8 @@ export interface Session {
 }
 export interface Limit {
   usedPercent: number;
-  resetsAt: number;
-} // epoch ms
+  resetsAt: number; // epoch ms
+}
 export interface RoomState {
   sessions: Session[];
   fiveHour: Limit | null;
