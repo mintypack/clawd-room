@@ -112,11 +112,11 @@ export class Overlay {
     );
     if (!view.board) {
       const hint = make("p", "", "Start Claude Code and it will show up here.");
-      element.replaceChildren(make("h2", "pixel", "Nothing to do"), hint);
+      element.replaceChildren(make("h2", "", "Nothing to do"), hint);
       return;
     }
     const { title, items } = boardOf(view.board, rows);
-    element.replaceChildren(make("h2", "pixel", title), make("ul", "items", ...makeItems(items)));
+    element.replaceChildren(make("h2", "", title), make("ul", "items", ...makeItems(items)));
   }
 
   #updateResting(view: View): void {
@@ -148,7 +148,7 @@ export class Overlay {
   #elementsFor(id: string): DeskElements {
     const existing = this.#desks.get(id);
     if (existing) return existing;
-    const name = make("b", "pixel");
+    const name = make("b");
     const facts = make("span");
     const button = make("button", "desk", name, facts);
     button.type = "button";

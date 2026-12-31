@@ -14,7 +14,7 @@ export function updateDetail(session: Session | null, now: number): void {
   panel.hidden = session === null;
   if (!session) return;
   const parts: HTMLElement[] = [
-    make("h2", "pixel", session.name),
+    make("h2", "", session.name),
     make("p", "", bubbleOf(session)),
     make("p", "folder", session.folder),
   ];
