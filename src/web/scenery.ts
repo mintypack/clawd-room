@@ -1,4 +1,4 @@
-import { sofaWidth } from "./layout.ts";
+import { hasOneRow, isShort, portraitWall, sofaWidth } from "./layout.ts";
 import type { View } from "./view.ts";
 
 export interface Box {
@@ -13,10 +13,13 @@ export type Fill = (color: string, x: number, y: number, width: number, height: 
 const wood = "#e0b27a";
 const phoneWidth = 600;
 
-const isPhone = ({ screen }: View) => screen.portrait && screen.width * screen.scale < phoneWidth;
+// Phones and short portrait screens have no room for the window and the shelf.
+const isSmall = ({ screen }: View) =>
+  isShort(screen) || (screen.portrait && screen.width * screen.scale < phoneWidth);
 
 export function floorTop({ screen, desks }: View): number {
-  if (screen.portrait) return Math.round(screen.height * (desks.length > 2 ? 0.36 : 0.6));
+  if (screen.portrait && !hasOneRow(desks.length, screen)) return portraitWall(screen);
+  if (screen.portrait) return Math.round(screen.height * 0.6);
   return Math.round(screen.height * (desks.length > 4 ? 0.43 : 0.6));
 }
 
@@ -25,8 +28,8 @@ export function boardBox(view: View): Box {
   if (!portrait) {
     return { x: Math.round(width * 0.65), y: 32, width: Math.round(width * 0.33), height: 52 };
   }
-  const y = isPhone(view) ? 72 : 88;
-  return { x: 10, y, width: width - 20, height: Math.round(view.screen.height * 0.36) - y - 14 };
+  const y = isSmall(view) ? 72 : 88;
+  return { x: 10, y, width: width - 20, height: portraitWall(view.screen) - y - 14 };
 }
 
 // Portrait screens have no sofa unless the room is empty.
@@ -97,7 +100,7 @@ export function drawScenery(fill: Fill, view: View, time: number): void {
   fill("#5b4a63", 0, floor, width, height - floor);
   for (let y = floor + 11; y < height; y += 12) fill("#523f5a", 0, y, width, 1);
 
-  if (!isPhone(view)) {
+  if (!isSmall(view)) {
     const window = portrait
       ? { x: Math.round(width * 0.42), y: 46, width: Math.round(width * 0.53), height: 32 }
       : { x: Math.round(width * 0.27), y: 35, width: Math.round(width * 0.32), height: 46 };

@@ -6,6 +6,10 @@ test.each([
   [1920, 1080, 4, false],
   [800, 1280, 3, true],
   [390, 844, 2, true],
+  [640, 750, 2, true],
+  [630, 660, 2, true],
+  [420, 750, 2, true],
+  [800, 620, 2, false],
 ])("%i x %i uses whole pixels at scale %i", (width, height, scale, portrait) => {
   expect(fitScreen(width, height)).toEqual({
     scale,
@@ -24,6 +28,10 @@ describe.each([
   [1920, 1080],
   [800, 1280],
   [390, 844],
+  [640, 750],
+  [630, 660],
+  [420, 750],
+  [800, 620],
 ])("%i x %i", (width, height) => {
   const screen = fitScreen(width, height);
   const right = screen.portrait ? screen.width : screen.width - sofaWidth;
@@ -57,4 +65,11 @@ test("portrait puts at most two desks in a row", () => {
   const rows = new Map<number, number>();
   for (const spot of layout(5, fitScreen(800, 1280))) rows.set(spot.y, (rows.get(spot.y) ?? 0) + 1);
   expect([...rows.values()]).toEqual([2, 2, 1]);
+});
+
+test("half of a landscape tablet fits three desks in a row", () => {
+  const screen = fitScreen(640, 750);
+  const rowsOf = (count: number) => new Set(layout(count, screen).map((spot) => spot.y)).size;
+  expect([1, 2, 3, 4, 5, 6].map(rowsOf)).toEqual([1, 1, 1, 2, 2, 2]);
+  expect(layout(6, screen).every((spot) => spot.unit === 3)).toBe(true);
 });

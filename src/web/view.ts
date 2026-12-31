@@ -1,5 +1,5 @@
 import type { RoomState, Session } from "../shared/types.ts";
-import { hasFreeFloor, layout, type Screen, type Spot } from "./layout.ts";
+import { hasOneRow, layout, type Screen, type Spot } from "./layout.ts";
 import { type Mood, moodOf } from "./mood.ts";
 import { assignSeats } from "./seats.ts";
 import { chooseBoard } from "./words.ts";
@@ -34,7 +34,7 @@ export function makeView(
   const seats = assignSeats(previousDesks, state.sessions, now);
   const seated = seats.desks.flatMap((id) => state.sessions.find((s) => s.id === id) ?? []);
   const spots = layout(seated.length, screen);
-  const floorFree = hasFreeFloor(seated.length, screen);
+  const floorFree = hasOneRow(seated.length, screen);
   const desks = seated.flatMap((session, index) => {
     const spot = spots[index];
     return spot ? [{ session, spot, mood: moodOf(session, floorFree, now) }] : [];

@@ -442,6 +442,13 @@ ul {
   text-align: center;
 }
 
+/* Two stacked buttons would cover the whiteboard. */
+@media (max-width: 700px) {
+  .portrait #corner {
+    flex-direction: row;
+  }
+}
+
 /* A phone has room for one button beside the clock. */
 @media (max-width: 500px) {
   .portrait #install:not([hidden]) + #sound {
